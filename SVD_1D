@@ -1,0 +1,50 @@
+% I_normalized is the matrix after random transformation
+[size_data, ~] = size(I_shifted); % Get the image size
+   
+% Normalize the matrix
+I_shifted_normalized = (I_shifted - min(I_shifted(:))) / (max(I_shifted(:)) - min(I_shifted(:)));
+
+% Set block parameters
+blockSize = 16;
+numBlocks = size_data / blockSize; 
+j = 1; % Take the first j singular vectors
+
+% Divide the shifted image into blocks
+blocks = mat2cell(I_shifted_normalized, blockSize*ones(1, numBlocks), blockSize*ones(1, numBlocks));
+    
+% Initialize the feature vector
+inp_shifted = [];
+
+% Traverse each block for processing
+for row = 1:numBlocks
+    for col = 1:numBlocks
+        % Extract the current block
+        currentBlock = blocks{row, col};
+
+        % Perform SVD decomposition on the current block
+        [U_block, ~, V_block] = svd(currentBlock);
+
+        % Extract the first j singular vectors
+        U_block = U_block(:, 1:j);
+        V_block = V_block(:, 1:j);
+
+        % Fix the sign of U (based on the maximum element)
+        for i = 1:j
+            [~, idx] = max(abs(U_block(:, i)));
+            if U_block(idx, i) < 0
+                U_block(:, i) = -U_block(:, i);
+                V_block(:, i) = -V_block(:, i);
+            end
+        end
+
+        % Flatten and concatenate the features
+        block_feature = [U_block(:)', V_block(:)'];
+
+        inp_shifted = [inp_shifted block_feature];
+    end
+end
+
+% Normalize the feature vector
+minVal = min(inp_shifted);
+maxVal = max(inp_shifted);
+inp_shifted_normalized = (inp_shifted - minVal) / (maxVal - minVal);
